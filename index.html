@@ -797,6 +797,57 @@
       pointer-events: auto;
     }
 
+    /* Game Rules & Dual-Circle Formation Modal */
+    .rules-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(4, 6, 12, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .rules-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .rules-modal-card {
+      width: 100%;
+      max-width: 1040px;
+      max-height: 94dvh;
+      overflow-y: auto;
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(28, 22, 18, 0.97) 0%, rgba(12, 16, 28, 0.99) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.92),
+        0 0 40px rgba(251, 191, 36, 0.25);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rules-modal-backdrop.open .rules-modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .diagram-arrow-flow {
+      stroke-dasharray: 8 6;
+      animation: diagramDashFlow 1.1s linear infinite;
+    }
+
+    @keyframes diagramDashFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+
     /* Mobile Adjustments */
     @media (max-width: 768px) {
       .camera-rig {
@@ -934,7 +985,7 @@
   <canvas id="magic-canvas"></canvas>
 
   <!-- Top Control Bar -->
-  <header class="relative z-30 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 md:px-8 bg-stone-950/70 backdrop-blur-md border-b border-amber-500/20">
+  <header class="relative z-[500] pointer-events-auto flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 md:px-8 bg-stone-950/75 backdrop-blur-md border-b border-amber-500/25">
     <div class="flex items-center gap-2.5">
       <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-sm shadow-inner">
         ✦
@@ -968,6 +1019,14 @@
         title="切換「左、右、對面」交換禮物指令提示">
         <span id="cue-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span>遊戲提示：<strong id="cue-status">開啟</strong></span>
+      </button>
+
+      <!-- Game Rules & Dual-Circle Diagram Button -->
+      <button id="open-rules-btn" type="button"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-amber-500/35 to-emerald-500/35 hover:from-amber-500/50 hover:to-emerald-500/50 text-amber-100 border border-amber-400/65 shadow-sm shadow-amber-500/25 transition cursor-pointer"
+        title="查看雙圈面對面遊戲規則與站位示意圖">
+        <span>📜</span>
+        <span>遊戲規則＆陣型圖</span>
       </button>
 
       <!-- Sound Toggle -->
@@ -1011,7 +1070,7 @@
 
   <!-- Subtle Floating Notification Banner -->
   <div id="toast-banner"
-    class="fixed top-14 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-stone-900/90 border border-amber-400/50 text-amber-200 text-xs font-semibold shadow-lg pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+    class="fixed top-14 left-1/2 -translate-x-1/2 z-[600] px-4 py-1.5 rounded-full bg-stone-900/90 border border-amber-400/50 text-amber-200 text-xs font-semibold shadow-lg pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
   </div>
 
   <!-- Center 3D Flat Book & Vertical Hologram Stage -->
@@ -1054,7 +1113,7 @@
   </main>
 
   <!-- Bottom Chapter Navigation Bar -->
-  <footer class="relative z-30 flex flex-col items-center gap-1.5 px-4 py-2.5 bg-stone-950/75 backdrop-blur-md border-t border-amber-500/20">
+  <footer class="relative z-[500] pointer-events-auto flex flex-col items-center gap-1.5 px-4 py-2.5 bg-stone-950/75 backdrop-blur-md border-t border-amber-500/25">
     <div class="flex items-center justify-center gap-3 md:gap-5 w-full max-w-3xl">
       <button id="prev-btn" type="button"
         class="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 disabled:pointer-events-none text-amber-200 border border-amber-400/40 transition cursor-pointer">
@@ -1071,12 +1130,142 @@
       </button>
     </div>
     <p class="text-[11px] text-stone-400 tracking-wide text-center">
-      點擊平放的魔法書開啟圖文光影投射 ・ 點擊懸浮光影可施放星塵 ・ 朗讀到
+      點擊平放的魔法書開啟圖文光影投射 ・ 點擊懸浮光影可施放星塵 ・
+      <button type="button" id="footer-rules-link" class="underline decoration-amber-400/70 text-amber-300 hover:text-amber-200 font-bold cursor-pointer">📜 規則＆陣型</button> ・
+      朗讀到
       <span class="text-rose-400 font-bold">← 「左」</span>、
       <span class="text-emerald-400 font-bold">「右」 →</span>、
       <span class="text-amber-300 font-bold">⇄ 「對面」</span> 時傳遞手中禮物！
     </p>
   </footer>
+
+  <!-- Game Rules & Concentric Dual-Circle Face-to-Face Diagram Modal (Outside 3D Transform Context) -->
+  <div id="rules-modal" class="rules-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="rules-modal-card p-4 sm:p-6 text-stone-100">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-amber-500/30">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-base">
+            📜
+          </span>
+          <div>
+            <h2 id="rules-modal-title" class="text-base sm:text-lg font-black tracking-wider text-amber-200">
+              雙圈面對面 ・ 20人交換禮物遊戲規則與站位示意圖
+            </h2>
+            <p class="text-[11px] sm:text-xs text-stone-400">
+              總共 20 人：內圈 10 人面朝外 ⇄ 外圈 10 人面朝內，一對一面對面站立，依「自己面向的方向」傳遞禮物
+            </p>
+          </div>
+        </div>
+        <button id="close-rules-btn" type="button"
+          class="w-8 h-8 rounded-full flex items-center justify-center bg-stone-800/90 hover:bg-amber-500/30 text-stone-200 border border-stone-600/60 transition cursor-pointer"
+          aria-label="關閉遊戲規則視窗">
+          ✕
+        </button>
+      </div>
+
+      <!-- Two-Column Responsive Layout: Left = Rules, Right = Interactive Dual-Circle Diagram -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <!-- Left Column: Step-by-Step Rules -->
+        <div class="lg:col-span-5 flex flex-col gap-3 text-xs sm:text-sm leading-relaxed">
+          <div class="p-3.5 rounded-2xl bg-stone-900/85 border border-amber-400/35">
+            <div class="flex items-center gap-2 font-bold text-amber-300 mb-1">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-stone-950 text-xs">1</span>
+              <span>20人雙圓面對面站位（內圈 10 人 ＋ 外圈 10 人）</span>
+            </div>
+            <p class="text-stone-300 text-xs sm:text-[13px]">
+              全體 20 位玩家平均分成兩圈：由 <strong class="text-amber-300">10 人圍成「內圈」（面朝外）</strong>，另外 <strong class="text-sky-300">10 人圍成「外圈」（面朝內）</strong>，讓內圈 1～10 號與外圈 1～10 號<strong>一對一面對面站立</strong>，每人手中先拿一份禮物（共 20 份）。
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-stone-900/85 border border-emerald-400/35">
+            <div class="flex items-center gap-2 font-bold text-emerald-300 mb-1.5">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-600 text-white text-xs">2</span>
+              <span>聽故事指令傳遞（以自己面向為準）</span>
+            </div>
+            <ul class="space-y-1.5 text-xs sm:text-[13px] text-stone-300">
+              <li class="flex items-start gap-2">
+                <span class="cue-badge cue-left shrink-0 text-[11px]">←「左」</span>
+                <span>把手上禮物傳給<strong class="text-rose-300">自己左手邊</strong>的同圈鄰居。</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="cue-badge cue-right shrink-0 text-[11px]">「右」→</span>
+                <span>把手上禮物傳給<strong class="text-emerald-300">自己右手邊</strong>的同圈鄰居。</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="cue-badge cue-across shrink-0 text-[11px]">⇄「對面」</span>
+                <span>與正前方<strong class="text-amber-300">面對面</strong>的另一圈玩家<strong>互相交換</strong>禮物！</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-stone-900/85 border border-sky-400/35">
+            <div class="flex items-center gap-2 font-bold text-sky-300 mb-1">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-500 text-stone-950 text-xs">3</span>
+              <span>兩圈反向流動秘訣＆開獎</span>
+            </div>
+            <p class="text-stone-300 text-xs sm:text-[13px]">
+              因為內圈朝外、外圈朝內，從俯視角度看兩圈「左／右」的順逆時針方向正好相反，只需專注在<strong class="text-amber-200">「自己的左手或右手」</strong>即可！故事結束完成最後一次傳遞後，留在手上的就是仙境為你安排的聖誕禮物。
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Top-Down Concentric Circle Formation Diagram -->
+        <div class="lg:col-span-7 flex flex-col items-center p-3.5 rounded-2xl bg-stone-950/95 border border-amber-400/35">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span id="diagram-count-title" class="text-xs font-bold text-amber-200">俯視站位示意圖（總共20人：內圈10人 ⇄ 外圈10人）</span>
+              <button type="button" id="toggle-pair-count-btn"
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 border border-amber-400/50 transition cursor-pointer">
+                切換為 10人局（內5＋外5）
+              </button>
+            </div>
+            <span id="diagram-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-800 text-amber-200 border border-amber-400/40">
+              初始站位：內圈10人朝外 ⇄ 外圈10人朝內
+            </span>
+          </div>
+
+          <!-- Spacious Top-Down Dual-Circle Schematic SVG (viewBox 580x580 for 20 players) -->
+          <div class="w-full max-w-[440px] aspect-square">
+            <svg id="formation-svg" viewBox="0 0 580 580" class="w-full h-full drop-shadow-[0_0_24px_rgba(251,191,36,0.24)]" xmlns="http://www.w3.org/2000/svg">
+              <!-- Guide Rings -->
+              <circle cx="290" cy="290" r="222" fill="rgba(56, 189, 248, 0.04)" stroke="rgba(125, 211, 252, 0.35)" stroke-width="1.6" stroke-dasharray="6 6"/>
+              <circle cx="290" cy="290" r="112" fill="rgba(251, 191, 36, 0.06)" stroke="rgba(253, 224, 71, 0.45)" stroke-width="1.6" stroke-dasharray="5 5"/>
+
+              <!-- Center Legend -->
+              <circle cx="290" cy="290" r="46" fill="rgba(28, 22, 18, 0.94)" stroke="rgba(251, 191, 36, 0.45)" stroke-width="1.3"/>
+              <text x="290" y="281" text-anchor="middle" font-size="11" font-weight="bold" fill="#fde047">內圈10人（朝外）</text>
+              <text x="290" y="295" text-anchor="middle" font-size="10" fill="#fef3c7">⇅ 面對面站立</text>
+              <text x="290" y="309" text-anchor="middle" font-size="11" font-weight="bold" fill="#7dd3fc">外圈10人（朝內）</text>
+
+              <!-- Dynamic Pairing Lines, Sight Cones, Pass Arrows & 20 Player Nodes injected via JS -->
+              <g id="diagram-dynamic-layer"></g>
+            </svg>
+          </div>
+
+          <!-- Interactive Pass Simulation Controls -->
+          <div class="w-full flex flex-wrap items-center justify-center gap-2 mt-2 pt-2.5 border-t border-stone-800">
+            <button type="button" data-sim-action="left"
+              class="sim-pass-btn px-3 py-1.5 rounded-full text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-300/60 shadow transition cursor-pointer">
+              ← 模擬「左」傳
+            </button>
+            <button type="button" data-sim-action="right"
+              class="sim-pass-btn px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/60 shadow transition cursor-pointer">
+              模擬「右」→ 傳
+            </button>
+            <button type="button" data-sim-action="across"
+              class="sim-pass-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 hover:bg-amber-400 text-stone-950 border border-amber-200/70 shadow transition cursor-pointer">
+              ⇄ 模擬「對面」交換
+            </button>
+            <button type="button" data-sim-action="reset"
+              class="sim-pass-btn px-2.5 py-1.5 rounded-full text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-600 transition cursor-pointer">
+              ↺ 重置初始位置
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     /**
@@ -2700,10 +2889,20 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && document.body.classList.contains('theatre-fullscreen')) {
-        e.preventDefault();
-        exitFullscreenMode(false);
-      } else if (e.key === 'ArrowRight' || e.key === ' ') {
+      if (e.key === 'Escape') {
+        if (rulesModalEl && rulesModalEl.classList.contains('open')) {
+          e.preventDefault();
+          closeRulesModal();
+          return;
+        }
+        if (document.body.classList.contains('theatre-fullscreen')) {
+          e.preventDefault();
+          exitFullscreenMode(false);
+          return;
+        }
+      }
+      if (rulesModalEl && rulesModalEl.classList.contains('open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         stopAutoPlay();
         nextSpread();
@@ -2712,6 +2911,284 @@
         stopAutoPlay();
         prevSpread();
       }
+    });
+
+    /**
+     * =========================================================================
+     * 6. GAME RULES MODAL & INTERACTIVE DUAL-CIRCLE SCHEMATIC DIAGRAM
+     * =========================================================================
+     */
+    const rulesModalEl = document.getElementById('rules-modal');
+    const openRulesBtn = document.getElementById('open-rules-btn');
+    const footerRulesLink = document.getElementById('footer-rules-link');
+    const closeRulesBtn = document.getElementById('close-rules-btn');
+    const diagramLayerEl = document.getElementById('diagram-dynamic-layer');
+    const diagramStatusBadge = document.getElementById('diagram-status-badge');
+    const diagramCountTitle = document.getElementById('diagram-count-title');
+    const togglePairCountBtn = document.getElementById('toggle-pair-count-btn');
+
+    let pairCount = 10; // Default: 20 players total (Inner 10 facing outward + Outer 10 facing inward)
+    let innerGifts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    let outerGifts = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+    function resetSimulationGifts() {
+      innerGifts = Array.from({ length: pairCount }, (_, i) => i + 1);
+      outerGifts = Array.from({ length: pairCount }, (_, i) => pairCount + i + 1);
+      if (diagramCountTitle) {
+        diagramCountTitle.textContent = `俯視站位示意圖（總共${pairCount * 2}人：內圈${pairCount}人 ⇄ 外圈${pairCount}人）`;
+      }
+      if (togglePairCountBtn) {
+        togglePairCountBtn.textContent = pairCount === 10 ? '切換為 10人局（內5＋外5）' : '切回 20人局（內10＋外10）';
+      }
+      if (diagramStatusBadge) {
+        diagramStatusBadge.textContent = `初始站位：內圈${pairCount}人朝外 ⇄ 外圈${pairCount}人朝內`;
+      }
+    }
+
+    function openRulesModal() {
+      if (!rulesModalEl) return;
+      stopAutoPlay();
+      renderDualCircleDiagram('initial');
+      rulesModalEl.classList.add('open');
+    }
+
+    function closeRulesModal() {
+      if (!rulesModalEl) return;
+      rulesModalEl.classList.remove('open');
+    }
+
+    function renderDualCircleDiagram(mode = 'initial') {
+      if (!diagramLayerEl) return;
+
+      const cx = 290;
+      const cy = 290;
+      const rInner = 112;
+      const rOuter = 222;
+      const rInnerGift = 72;
+      const rOuterGift = 264;
+      const innerNodeR = pairCount === 10 ? 15 : 18;
+      const outerNodeR = pairCount === 10 ? 17 : 20;
+
+      const svgParts = [
+        `
+        <defs>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185"/>
+          </marker>
+          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24"/>
+          </marker>
+        </defs>
+        `
+      ];
+
+      const innerCoords = [];
+      const outerCoords = [];
+
+      for (let i = 0; i < pairCount; i++) {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * i) / pairCount;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        innerCoords.push({
+          angle,
+          cosA,
+          sinA,
+          x: cx + rInner * cosA,
+          y: cy + rInner * sinA,
+          gx: cx + rInnerGift * cosA,
+          gy: cy + rInnerGift * sinA
+        });
+
+        outerCoords.push({
+          angle,
+          cosA,
+          sinA,
+          x: cx + rOuter * cosA,
+          y: cy + rOuter * sinA,
+          gx: cx + rOuterGift * cosA,
+          gy: cy + rOuterGift * sinA
+        });
+      }
+
+      // 1. Face-to-Face Pairing Radial Sight Lines
+      for (let i = 0; i < pairCount; i++) {
+        const inn = innerCoords[i];
+        const out = outerCoords[i];
+        const isAcross = mode === 'across';
+        const x1 = inn.x + inn.cosA * (innerNodeR + 5);
+        const y1 = inn.y + inn.sinA * (innerNodeR + 5);
+        const x2 = out.x - out.cosA * (outerNodeR + 5);
+        const y2 = out.y - out.sinA * (outerNodeR + 5);
+
+        svgParts.push(`
+          <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+            stroke="${isAcross ? '#fbbf24' : 'rgba(251, 191, 36, 0.25)'}"
+            stroke-width="${isAcross ? '2.4' : '1.2'}"
+            ${isAcross ? 'class="diagram-arrow-flow" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"' : 'stroke-dasharray="3 4"'} />
+        `);
+      }
+
+      // 2. Animated Directional Pass Arrows for Left / Right Simulation
+      if (mode === 'left' || mode === 'right') {
+        const isLeft = mode === 'left';
+        const strokeColor = isLeft ? '#fb7185' : '#34d399';
+        const markerUrl = isLeft ? 'url(#arrow-rose)' : 'url(#arrow-emerald)';
+        const stepAngle = (Math.PI * 2) / pairCount;
+        const arcTrimInner = 0.17;
+        const arcTrimOuter = 0.11;
+
+        for (let i = 0; i < pairCount; i++) {
+          // Inner player facing outward: Left = counter-clockwise (-1), Right = clockwise (+1)
+          const innerDir = isLeft ? -1 : 1;
+          const aStartIn = innerCoords[i].angle + innerDir * arcTrimInner;
+          const aEndIn = innerCoords[i].angle + innerDir * (stepAngle - arcTrimInner);
+          const sxIn = cx + rInner * Math.cos(aStartIn);
+          const syIn = cy + rInner * Math.sin(aStartIn);
+          const exIn = cx + rInner * Math.cos(aEndIn);
+          const eyIn = cy + rInner * Math.sin(aEndIn);
+          const sweepIn = innerDir === 1 ? 1 : 0;
+
+          svgParts.push(`
+            <path d="M ${sxIn.toFixed(1)} ${syIn.toFixed(1)} A ${rInner} ${rInner} 0 0 ${sweepIn} ${exIn.toFixed(1)} ${eyIn.toFixed(1)}"
+              fill="none" stroke="${strokeColor}" stroke-width="2.2"
+              class="diagram-arrow-flow" marker-end="${markerUrl}"/>
+          `);
+
+          // Outer player facing inward: Left = clockwise (+1), Right = counter-clockwise (-1)
+          const outerDir = isLeft ? 1 : -1;
+          const aStartOut = outerCoords[i].angle + outerDir * arcTrimOuter;
+          const aEndOut = outerCoords[i].angle + outerDir * (stepAngle - arcTrimOuter);
+          const sxOut = cx + rOuter * Math.cos(aStartOut);
+          const syOut = cy + rOuter * Math.sin(aStartOut);
+          const exOut = cx + rOuter * Math.cos(aEndOut);
+          const eyOut = cy + rOuter * Math.sin(aEndOut);
+          const sweepOut = outerDir === 1 ? 1 : 0;
+
+          svgParts.push(`
+            <path d="M ${sxOut.toFixed(1)} ${syOut.toFixed(1)} A ${rOuter} ${rOuter} 0 0 ${sweepOut} ${exOut.toFixed(1)} ${eyOut.toFixed(1)}"
+              fill="none" stroke="${strokeColor}" stroke-width="2.4"
+              class="diagram-arrow-flow" marker-end="${markerUrl}"/>
+          `);
+        }
+      }
+
+      // 3. Render Inner Ring Players (Facing Outward) & Outer Ring Players (Facing Inward)
+      for (let i = 0; i < pairCount; i++) {
+        const inn = innerCoords[i];
+        const out = outerCoords[i];
+
+        const inEyeX = inn.x + inn.cosA * (innerNodeR + 3.5);
+        const inEyeY = inn.y + inn.sinA * (innerNodeR + 3.5);
+
+        const outEyeX = out.x - out.cosA * (outerNodeR + 3.5);
+        const outEyeY = out.y - out.sinA * (outerNodeR + 3.5);
+
+        svgParts.push(`
+          <!-- Inner Player ${i + 1} -->
+          <g>
+            <circle cx="${inEyeX.toFixed(1)}" cy="${inEyeY.toFixed(1)}" r="3.2" fill="#fde047"/>
+            <circle cx="${inn.x.toFixed(1)}" cy="${inn.y.toFixed(1)}" r="${innerNodeR}" fill="#451a03" stroke="#fbbf24" stroke-width="2"/>
+            <text x="${inn.x.toFixed(1)}" y="${(inn.y + 3.8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="bold" fill="#fef3c7">內${i + 1}</text>
+            <rect x="${(inn.gx - 15).toFixed(1)}" y="${(inn.gy - 8.5).toFixed(1)}" width="30" height="17" rx="8.5" fill="#18121e" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="${inn.gx.toFixed(1)}" y="${(inn.gy + 3.2).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="bold" fill="#fde047">🎁${innerGifts[i]}</text>
+          </g>
+
+          <!-- Outer Player ${i + 1} -->
+          <g>
+            <circle cx="${outEyeX.toFixed(1)}" cy="${outEyeY.toFixed(1)}" r="3.4" fill="#38bdf8"/>
+            <circle cx="${out.x.toFixed(1)}" cy="${out.y.toFixed(1)}" r="${outerNodeR}" fill="#0c4a6e" stroke="#7dd3fc" stroke-width="2"/>
+            <text x="${out.x.toFixed(1)}" y="${(out.y + 4).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#e0f2fe">外${i + 1}</text>
+            <rect x="${(out.gx - 16).toFixed(1)}" y="${(out.gy - 9).toFixed(1)}" width="32" height="18" rx="9" fill="#18121e" stroke="#38bdf8" stroke-width="1.2"/>
+            <text x="${out.gx.toFixed(1)}" y="${(out.gy + 3.4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="bold" fill="#bae6fd">🎁${outerGifts[i]}</text>
+          </g>
+        `);
+      }
+
+      diagramLayerEl.innerHTML = svgParts.join('');
+    }
+
+    function simulatePass(action) {
+      if (action === 'reset') {
+        resetSimulationGifts();
+        renderDualCircleDiagram('initial');
+        return;
+      }
+
+      SoundEngine.playSparkleBurst();
+
+      if (action === 'left') {
+        const nextOuter = outerGifts.map((_, i) => outerGifts[(i - 1 + pairCount) % pairCount]);
+        const nextInner = innerGifts.map((_, i) => innerGifts[(i + 1) % pairCount]);
+        outerGifts = nextOuter;
+        innerGifts = nextInner;
+        if (diagramStatusBadge) {
+          diagramStatusBadge.textContent = '←「左」：各自傳給自己左手邊的同圈夥伴';
+        }
+      } else if (action === 'right') {
+        const nextOuter = outerGifts.map((_, i) => outerGifts[(i + 1) % pairCount]);
+        const nextInner = innerGifts.map((_, i) => innerGifts[(i - 1 + pairCount) % pairCount]);
+        outerGifts = nextOuter;
+        innerGifts = nextInner;
+        if (diagramStatusBadge) {
+          diagramStatusBadge.textContent = '「右」→：各自傳給自己右手邊的同圈夥伴';
+        }
+      } else if (action === 'across') {
+        const temp = innerGifts;
+        innerGifts = outerGifts;
+        outerGifts = temp;
+        if (diagramStatusBadge) {
+          diagramStatusBadge.textContent = `⇄「對面」：內圈${pairCount}人與外圈${pairCount}人面對面互換！`;
+        }
+      }
+
+      renderDualCircleDiagram(action);
+    }
+
+    if (openRulesBtn) {
+      openRulesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openRulesModal();
+      });
+    }
+
+    if (footerRulesLink) {
+      footerRulesLink.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openRulesModal();
+      });
+    }
+
+    if (closeRulesBtn) {
+      closeRulesBtn.addEventListener('click', closeRulesModal);
+    }
+
+    if (rulesModalEl) {
+      rulesModalEl.addEventListener('click', (e) => {
+        if (e.target === rulesModalEl) {
+          closeRulesModal();
+        }
+      });
+    }
+
+    if (togglePairCountBtn) {
+      togglePairCountBtn.addEventListener('click', () => {
+        pairCount = pairCount === 10 ? 5 : 10;
+        resetSimulationGifts();
+        renderDualCircleDiagram('initial');
+      });
+    }
+
+    document.querySelectorAll('.sim-pass-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.simAction;
+        if (action) {
+          simulatePass(action);
+        }
+      });
     });
 
     // Touch Swipe Support for Mobile & Tablet
@@ -2760,6 +3237,8 @@
       initAmbientParticles();
       buildBookLeaves();
       buildChapterPills();
+      resetSimulationGifts();
+      renderDualCircleDiagram('initial');
       syncProjectionBounds();
       updateBookState(0);
       animateParticles();
